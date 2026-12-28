@@ -1,0 +1,92 @@
+.library {
+  display: grid;
+  gap: 16px;
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+.add {
+  display: grid;
+  gap: 6px;
+  max-width: 640px;
+}
+.row {
+  display: flex;
+  gap: 8px;
+}
+.row input {
+  flex: 1;
+  min-width: 0;
+}
+.source {
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+}
+.sourceHead {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--line);
+}
+.sourceHead code {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.videos {
+  list-style: none;
+}
+.videos li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto minmax(150px, auto);
+  gap: 4px 16px;
+  padding: 10px 16px;
+}
+.videos li + li {
+  border-top: 1px solid var(--line);
+}
+.name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.length,
+.status {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  text-align: right;
+}
+.status[data-status="done"] {
+  color: var(--good);
+}
+.status[data-status="failed"],
+.status[data-status="missing"],
+.error {
+  color: var(--bad);
+}
+.videos progress,
+.videos .error {
+  grid-column: 1 / -1;
+  width: 100%;
+}
+.videos progress {
+  height: 4px;
+  accent-color: var(--accent);
+}
+@media (max-width: 600px) {
+  .videos li {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .status {
+    grid-column: 1 / -1;
+    text-align: left;
+  }
+}

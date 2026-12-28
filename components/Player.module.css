@@ -1,0 +1,62 @@
+.dialog {
+  width: min(960px, calc(100vw - 32px));
+  margin: auto;
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  color: var(--text);
+}
+.dialog::backdrop {
+  background: rgb(0 0 0 / 0.65);
+}
+.body {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+}
+.header,
+.footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+.header > div {
+  min-width: 0;
+}
+.title {
+  font-size: 1rem;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.time {
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.screen {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  background: #000;
+  border-radius: 6px;
+  overflow: hidden;
+}
+.screen video {
+  width: 100%;
+  height: 100%;
+}
+.note {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  text-align: center;
+  color: #ddd;
+  pointer-events: none;
+}
+.said {
+  flex: 1;
+  text-align: center;
+}
