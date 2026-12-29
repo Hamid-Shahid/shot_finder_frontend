@@ -4,7 +4,12 @@ export type Moment = {
   available: boolean;
   start: number;
   end: number;
-  score: number;
+  /** How well it matches, in percent. For both boxes: the lower of the two below. */
+  match: number;
+  said_match: number | null;
+  shown_match: number | null;
+  /** How the video belongs to the name in the search. */
+  why: string | null;
   said: string | null;
   frame_id: number | null;
 };
@@ -59,10 +64,11 @@ export const removeFolder = (id: number) =>
 export const indexAgain = (id: number) =>
   call(`/api/videos/${id}/index`, { method: "POST" });
 
-export const search = (said: string, shown: string) =>
-  call<{ results: Moment[] }>(
-    `/api/search?${new URLSearchParams({ said, shown })}`,
-  ).then((r) => r.results);
+/** The best shots, best first. Weak ones too: the page decides what to hide. */
+export const search = (said: string, shown: string, limit: number) =>
+  call<{ results: Moment[]; note: string | null }>(
+    `/api/search?${new URLSearchParams({ said, shown, limit: String(limit) })}`,
+  );
 
 export const frameUrl = (id: number) => `/api/frames/${id}`;
 

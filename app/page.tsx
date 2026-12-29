@@ -1,26 +1,34 @@
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { Library } from "@/components/Library";
+import { MatchSettings } from "@/components/MatchSettings";
 import { Player } from "@/components/Player";
-import {
-  clock,
-  frameUrl,
-  getLibrary,
-  search,
-  type Library as LibraryData,
-  type Moment,
-} from "@/lib/api";
+import { Shots } from "@/components/Shots";
+import { getLibrary, search, type Library as LibraryData, type Moment } from "@/lib/api";
+import { changeSettings, useSettings } from "@/lib/settings";
 import styles from "./page.module.css";
+
+// Below this a shot has nothing to do with the search, so it is not even offered as weaker.
+const WEAKEST = 10;
+// At least 30, to have weaker shots to offer. One more than shown, to know if there are more.
+const toFetch = (count: number) => Math.max(30, count + 1);
+
+type Asked = { said: string; shown: string; limit: number };
+type Found = { shots: Moment[]; note: string | null };
 
 export default function Home() {
   const [said, setSaid] = useState("");
   const [shown, setShown] = useState("");
-  const [results, setResults] = useState<Moment[] | null>(null);
+  const [found, setFound] = useState<Found | null>(null);
+  const [weakerOpen, setWeakerOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [playing, setPlaying] = useState<Moment | null>(null);
   const [library, setLibrary] = useState<LibraryData | null>(null);
+  const settings = useSettings();
+  // The newest search. Answers to older ones are ignored.
+  const asked = useRef<Asked | null>(null);
 
   const refresh = useCallback(() => {
     getLibrary()
@@ -37,23 +45,43 @@ export default function Home() {
     return () => clearInterval(timer);
   }, [refresh]);
 
-  async function submit(event: FormEvent) {
-    event.preventDefault();
+  async function run(said: string, shown: string, count: number) {
+    const mine = { said, shown, limit: toFetch(count) };
+    asked.current = mine;
     setBusy(true);
     setError("");
     try {
-      setResults(await search(said, shown));
+      const { results, note } = await search(said, shown, mine.limit);
+      if (asked.current === mine) setFound({ shots: results, note });
     } catch (e) {
-      setError((e as Error).message);
+      if (asked.current === mine) setError((e as Error).message);
     } finally {
-      setBusy(false);
+      if (asked.current === mine) setBusy(false);
     }
   }
 
+  function submit(event: FormEvent) {
+    event.preventDefault();
+    setWeakerOpen(false);
+    run(said, shown, settings.count);
+  }
+
+  function changeCount(count: number) {
+    changeSettings({ count });
+    const last = asked.current;
+    if (last && toFetch(count) > last.limit) run(last.said, last.shown, count);
+  }
+
+  const matching = found?.shots.filter((s) => s.match >= settings.minimum) ?? [];
+  const shots = matching.slice(0, settings.count);
+  const weaker =
+    found?.shots
+      .filter((s) => s.match < settings.minimum && s.match >= WEAKEST)
+      .slice(0, settings.count) ?? [];
   const ready = library?.videos.filter((v) => v.status === "done").length ?? 0;
 
-  const isDone = (moment: Moment) =>
-    library?.videos.some((v) => v.id === moment.video_id && v.status === "done");
+  const isDone = (shot: Moment) =>
+    library?.videos.some((v) => v.id === shot.video_id && v.status === "done") ?? false;
 
   return (
     <main className={styles.page}>
@@ -87,45 +115,43 @@ export default function Home() {
       </form>
       <p className={styles.hint}>
         Fill in one box, or both to find moments where the two happen together. Search in English
-        or Roman Hindi/Urdu.
+        or Roman Hindi/Urdu. You can also say who: “Max Amini talking about hypnosis”.
       </p>
+      <MatchSettings settings={settings} onCount={changeCount} />
       {error && (
         <p className={styles.error} role="alert">
           {error}
         </p>
       )}
 
-      {results?.length === 0 && (
-        <p className={styles.empty}>
-          Nothing found. Try other words{said.trim() && shown.trim() ? ", or only one box" : ""}.
-          {ready === 0 && " No video is ready to search yet."}
-        </p>
-      )}
-      {results && results.length > 0 && (
-        <ol className={styles.results}>
-          {results.map((moment) => (
-            <li key={`${moment.video_id}-${moment.start}`}>
-              <button
-                className={styles.result}
-                onClick={() => setPlaying(moment)}
-                disabled={!moment.available}
-              >
-                <span className={styles.picture}>
-                  {moment.frame_id !== null && (
-                    // Thumbnails are already small and local, so next/image adds nothing.
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img src={frameUrl(moment.frame_id)} alt="" loading="lazy" />
-                  )}
-                  <span className={styles.time}>{clock(moment.start)}</span>
-                </span>
-                <span className={styles.said}>{moment.said ?? (isDone(moment) ? "No speech here" : "Speech not ready yet")}</span>
-                <span className={styles.file}>
-                  {moment.available ? moment.filename : "Original video not found"}
-                </span>
+      {found && (
+        <>
+          <div className={styles.summary} role="status">
+            <p>
+              {matching.length > shots.length
+                ? `The best ${shots.length} shots. More shots match ${settings.minimum}% or more.`
+                : shots.length > 0
+                  ? `${shots.length} ${shots.length === 1 ? "shot matches" : "shots match"} ${settings.minimum}% or more.`
+                  : `No shot matches ${settings.minimum}% or more.`}
+              {shots.length === 0 && weaker.length === 0 && ready > 0 && " Try other words."}
+              {ready === 0 && " No video is ready to search yet."}
+            </p>
+            {weaker.length > 0 && (
+              <button onClick={() => setWeakerOpen(!weakerOpen)} aria-expanded={weakerOpen}>
+                {weakerOpen ? "Hide" : "Show"} {weaker.length} weaker{" "}
+                {weaker.length === 1 ? "match" : "matches"}
               </button>
-            </li>
-          ))}
-        </ol>
+            )}
+          </div>
+          {found.note && <p className={styles.hint}>{found.note}</p>}
+          <Shots shots={shots} isDone={isDone} onPlay={setPlaying} />
+          {weakerOpen && weaker.length > 0 && (
+            <>
+              <h2>Weaker matches</h2>
+              <Shots shots={weaker} isDone={isDone} onPlay={setPlaying} />
+            </>
+          )}
+        </>
       )}
 
       {library && <Library data={library} refresh={refresh} />}

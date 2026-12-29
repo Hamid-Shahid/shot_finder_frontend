@@ -27,6 +27,7 @@ h2 {
   font-size: 1.125rem;
 }
 input,
+select,
 button {
   font: inherit;
   color: inherit;
