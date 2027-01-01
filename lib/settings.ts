@@ -18,7 +18,7 @@ let current = DEFAULTS;
 let loaded = false;
 const listeners = new Set<() => void>();
 
-function read(): Settings {
+export function readSettings(): Settings {
   if (!loaded) {
     loaded = true;
     try {
@@ -43,7 +43,7 @@ function subscribe(listener: () => void) {
 }
 
 export function changeSettings(change: Partial<Settings>) {
-  current = { ...read(), ...change };
+  current = { ...readSettings(), ...change };
   try {
     localStorage.setItem(KEY, JSON.stringify(current));
   } catch {
@@ -53,4 +53,4 @@ export function changeSettings(change: Partial<Settings>) {
 }
 
 /** The user's search settings, remembered in this browser. */
-export const useSettings = () => useSyncExternalStore(subscribe, read, () => DEFAULTS);
+export const useSettings = () => useSyncExternalStore(subscribe, readSettings, () => DEFAULTS);

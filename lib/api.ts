@@ -31,6 +31,26 @@ export type Library = {
   videos: Video[];
 };
 
+export type Person = {
+  id: number;
+  /** Given by the user. */
+  name: string | null;
+  videos: number;
+  /** A few typical pictures of the face. */
+  faces: number[];
+  /** Matters in at least one video. */
+  main: boolean;
+  /** The user has not said yet who this is. */
+  ask: boolean;
+  /** The user did not want to name them in some video. */
+  skipped: boolean;
+  /** The id of somebody with a name who can be the same person. */
+  maybe: number | null;
+};
+
+/** The main people, and how many of them have a name or were skipped. */
+export type Naming = { people: number; done: number };
+
 async function call<T>(path: string, init?: RequestInit): Promise<T> {
   let response: Response;
   try {
@@ -63,6 +83,33 @@ export const removeFolder = (id: number) =>
 
 export const indexAgain = (id: number) =>
   call(`/api/videos/${id}/index`, { method: "POST" });
+
+export const getPeople = () => call<Person[]>("/api/people");
+
+/** Somebody else with this name becomes the same person. */
+export const namePerson = (id: number, name: string) =>
+  call<{ id: number }>(`/api/people/${id}`, {
+    method: "PATCH",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ name }),
+  });
+
+export const getNaming = () => call<Naming>("/api/people/naming");
+
+/** Do not ask who this is, until they matter in a new video. */
+export const skipPerson = (id: number) => call(`/api/people/${id}/skip`, { method: "POST" });
+
+/** The first one becomes a part of the other one. */
+export const isSame = (id: number, other: number) =>
+  call(`/api/people/${id}/is/${other}`, { method: "POST" });
+
+/** These are two people. */
+export const isNot = (id: number, other: number) =>
+  call(`/api/people/${id}/is-not/${other}`, { method: "POST" });
+
+export const forgetPerson = (id: number) => call(`/api/people/${id}`, { method: "DELETE" });
+
+export const faceUrl = (id: number) => `/api/faces/${id}`;
 
 /** The best shots, best first. Weak ones too: the page decides what to hide. */
 export const search = (said: string, shown: string, limit: number) =>

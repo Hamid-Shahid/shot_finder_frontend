@@ -1,0 +1,100 @@
+.back {
+  justify-self: start;
+  color: var(--accent);
+}
+.progress {
+  width: min(100%, 420px);
+}
+.group {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 12px;
+  justify-items: start;
+  padding-top: 16px;
+}
+.group + .group {
+  padding-top: 32px;
+  border-top: 1px solid var(--line);
+}
+.list {
+  list-style: none;
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 260px), 1fr));
+  gap: 12px;
+}
+/* minmax(0, 1fr) and overflow: a wide picture or a long name must never stick out of the box. */
+.person {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface);
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.faces {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 4px;
+}
+.faces img {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  max-width: 100%;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  border-radius: 4px;
+  background: var(--line);
+}
+.small {
+  color: var(--muted);
+  font-size: 0.875rem;
+}
+.name {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.name input {
+  flex: 1 1 120px;
+  min-width: 0;
+}
+.name button {
+  max-width: 100%;
+}
+.question {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--line);
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.875rem;
+}
+.actions button,
+.actions a {
+  padding: 4px 10px;
+}
+.actions a {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  color: inherit;
+  text-decoration: none;
+}
+.actions a:hover {
+  border-color: var(--accent);
+}
+.error {
+  color: var(--bad);
+  font-size: 0.875rem;
+}

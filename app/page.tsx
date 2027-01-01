@@ -1,12 +1,15 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useEffect, useEffectEvent, useRef, useState, type FormEvent } from "react";
 import { Library } from "@/components/Library";
 import { MatchSettings } from "@/components/MatchSettings";
+import { NamingLink } from "@/components/Naming";
 import { Player } from "@/components/Player";
 import { Shots } from "@/components/Shots";
-import { getLibrary, search, type Library as LibraryData, type Moment } from "@/lib/api";
-import { changeSettings, useSettings } from "@/lib/settings";
+import { search, type Moment } from "@/lib/api";
+import { changeSettings, readSettings, useSettings } from "@/lib/settings";
+import { useLibrary } from "@/lib/useLibrary";
 import styles from "./page.module.css";
 
 // Below this a shot has nothing to do with the search, so it is not even offered as weaker.
@@ -17,37 +20,38 @@ const toFetch = (count: number) => Math.max(30, count + 1);
 type Asked = { said: string; shown: string; limit: number };
 type Found = { shots: Moment[]; note: string | null };
 
-export default function Home() {
-  const [said, setSaid] = useState("");
-  const [shown, setShown] = useState("");
+export default function HomePage() {
+  return (
+    <Suspense>
+      <Home />
+    </Suspense>
+  );
+}
+
+function Home() {
+  // The search is in the address, so that other pages can link to it and "Back" brings it back.
+  const address = useSearchParams();
+  const [said, setSaid] = useState(address.get("said") ?? "");
+  const [shown, setShown] = useState(address.get("shown") ?? "");
   const [found, setFound] = useState<Found | null>(null);
   const [weakerOpen, setWeakerOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const [playing, setPlaying] = useState<Moment | null>(null);
-  const [library, setLibrary] = useState<LibraryData | null>(null);
+  const { library, steps, error: libraryError, refresh } = useLibrary();
   const settings = useSettings();
   // The newest search. Answers to older ones are ignored.
   const asked = useRef<Asked | null>(null);
 
-  const refresh = useCallback(() => {
-    getLibrary()
-      .then((data) => {
-        setLibrary(data);
-        setError("");
-      })
-      .catch((e: Error) => setError(e.message));
-  }, []);
-
-  useEffect(() => {
-    refresh();
-    const timer = setInterval(refresh, 3000);
-    return () => clearInterval(timer);
-  }, [refresh]);
+  const start = useEffectEvent(() => {
+    if (said.trim() || shown.trim()) run(said, shown, readSettings().count);
+  });
+  useEffect(() => start(), []);
 
   async function run(said: string, shown: string, count: number) {
     const mine = { said, shown, limit: toFetch(count) };
     asked.current = mine;
+    window.history.replaceState(null, "", `/?${new URLSearchParams({ said, shown })}`);
     setBusy(true);
     setError("");
     try {
@@ -85,7 +89,10 @@ export default function Home() {
 
   return (
     <main className={styles.page}>
-      <h1>ShotFinder</h1>
+      <header className={styles.top}>
+        <h1>ShotFinder</h1>
+        <NamingLink steps={steps} />
+      </header>
 
       <form className={styles.search} onSubmit={submit}>
         <div>
@@ -115,12 +122,13 @@ export default function Home() {
       </form>
       <p className={styles.hint}>
         Fill in one box, or both to find moments where the two happen together. Search in English
-        or Roman Hindi/Urdu. You can also say who: “Max Amini talking about hypnosis”.
+        or Roman Hindi/Urdu. You can also say who: “Max Amini talking about hypnosis”. For people
+        you have named, also what they wear: “Abdullah wearing a white t-shirt”.
       </p>
       <MatchSettings settings={settings} onCount={changeCount} />
-      {error && (
+      {(error || libraryError) && (
         <p className={styles.error} role="alert">
-          {error}
+          {error || libraryError}
         </p>
       )}
 
